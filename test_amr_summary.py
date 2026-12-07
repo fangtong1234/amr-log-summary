@@ -1,10 +1,11 @@
+import argparse
 import io
 import subprocess
 import sys
 import unittest
 from pathlib import Path
 
-from amr_summary import summarize, timestamp
+from amr_summary import parse_status_filter, summarize, timestamp
 
 HEADER = "timestamp,robot_id,status\n"
 
@@ -32,6 +33,25 @@ class SummaryTests(unittest.TestCase):
     def test_missing_timezone(self):
         with self.assertRaisesRegex(ValueError, "time zone"):
             timestamp("2026-12-01T09:00:00")
+
+    def test_filter_case_and_whitespace(self):
+        self.assertEqual(parse_status_filter(" Error, ONLINE "), {"error", "online"})
+
+    def test_filter_rejects_empty(self):
+        with self.assertRaises(argparse.ArgumentTypeError):
+            parse_status_filter("online,")
+
+    def test_filter_rejects_unknown(self):
+        with self.assertRaises(argparse.ArgumentTypeError):
+            parse_status_filter("idle")
+
+    def test_filter_cli(self):
+        output = subprocess.check_output(
+            [sys.executable, "amr_summary.py", "example.csv", "--status", "charging"],
+            text=True,
+        )
+        self.assertIn("robot-a,600,600,0,0,charging", output)
+        self.assertNotIn("robot-b", output)
 
     def test_cli(self):
         output = subprocess.check_output([sys.executable, "amr_summary.py", "example.csv"], text=True)

@@ -8,6 +8,15 @@ from pathlib import Path
 
 STATES = ("online", "offline", "charging", "error")
 
+def parse_status_filter(raw):
+    tokens = [token.strip().casefold() for token in raw.split(",")]
+    invalid = [token for token in tokens if not token or token not in STATES]
+    if invalid:
+        raise argparse.ArgumentTypeError(
+            f"invalid status filter token(s): {', '.join(repr(t) for t in invalid)}"
+        )
+    return set(tokens)
+
 def timestamp(value):
     dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if dt.tzinfo is None:
@@ -48,6 +57,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("csv_file", type=Path)
     p.add_argument("--end", help="Optional observation end, ISO 8601 with timezone")
+    p.add_argument("--status", type=parse_status_filter, help="Only show robots whose final state matches a comma-separated list")
     args = p.parse_args(argv)
     try:
         with args.csv_file.open(encoding="utf-8-sig", newline="") as f:
@@ -57,6 +67,8 @@ def main(argv=None):
     writer = csv.writer(sys.stdout)
     writer.writerow(("robot_id", *(state + "_seconds" for state in STATES), "last_state"))
     for robot, (seconds, last) in totals.items():
+        if args.status is not None and last not in args.status:
+            continue
         writer.writerow((robot, *(f"{seconds[state]:g}" for state in STATES), last))
 
 if __name__ == "__main__":
