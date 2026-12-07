@@ -1,0 +1,6 @@
+timestamp,robot_id,status
+2026-12-01T09:20:00Z,robot-a,charging
+2026-12-01T09:00:00Z,robot-a,online
+2026-12-01T09:15:00Z,robot-b,offline
+2026-12-01T09:10:00Z,robot-a,offline
+2026-12-01T09:25:00Z,robot-b,online
